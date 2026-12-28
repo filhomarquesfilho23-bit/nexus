@@ -1,1 +1,1507 @@
 
+<!--
+  ============================================================
+  NEXUS DESKTOP MOBILE - código completo em um único arquivo
+  ============================================================
+  A interface é a MESMA do aplicativo: sistema solar aproximado
+  e animado, relógio grande, data, saudação, pesquisa, grade de
+  21 aplicativos com ícones de vidro, barra de tarefas com botão
+  iniciar, microfone Voz IA e relógio. Sem flechinha do mouse.
+
+  COMO ABRIR: salve como nexus.html e abra no navegador.
+  Não precisa de internet para a área de trabalho; só os atalhos
+  do Google, a fonte Rajdhani e o reconhecimento de voz usam.
+  O que você cria fica guardado neste aparelho (localStorage).
+
+  COMO EDITAR: o visual fica no <style>, os aplicativos na lista
+  APPS e os planetas na lista PLANETAS, no <script> no fim.
+  ============================================================
+-->
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#050816">
+<title>NEXUS DESKTOP MOBILE</title>
+<!-- Ícone próprio do NEXUS: planeta com anel orbital -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='30' fill='%23050816'/%3E%3Ccircle cx='64' cy='64' r='30' fill='%2338bdf8'/%3E%3Cellipse cx='64' cy='64' rx='52' ry='18' fill='none' stroke='%2367e8f9' stroke-width='7' transform='rotate(-18 64 64)'/%3E%3Ccircle cx='104' cy='38' r='6' fill='%23fbbf24'/%3E%3C/svg%3E">
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&display=swap');
+/* ===== Temas de cor (Ajustes): azul espacial, roxo, dourado, verde ===== */
+:root{color-scheme:dark;--text:#e6f2ff;--dim:#93a7c4;
+ --nexus-a:#67e8f9;--nexus-b:#22d3ee;--nexus-c:#0891b2;
+ --nexus-line:rgba(103,232,249,.28);--nexus-glow:rgba(34,211,238,.4)}
+[data-nexus-theme="roxo"]{--nexus-a:#d8b4fe;--nexus-b:#a855f7;--nexus-c:#7e22ce;--nexus-line:rgba(216,180,254,.32);--nexus-glow:rgba(168,85,247,.45)}
+[data-nexus-theme="dourado"]{--nexus-a:#fde68a;--nexus-b:#f59e0b;--nexus-c:#b45309;--nexus-line:rgba(253,230,138,.34);--nexus-glow:rgba(245,158,11,.45)}
+[data-nexus-theme="verde"]{--nexus-a:#86efac;--nexus-b:#22c55e;--nexus-c:#15803d;--nexus-line:rgba(134,239,172,.3);--nexus-glow:rgba(34,197,94,.4)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:#050816;color:var(--text);overflow:hidden;
+ font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:36px}
+input,textarea,select{font:inherit}
+.font-display{font-family:"Rajdhani",system-ui,sans-serif}
+#ceu{position:fixed;inset:0;width:100%;height:100%}
+#tela{position:relative;z-index:10;display:flex;flex-direction:column;height:100dvh}
+/* Vidro escuro das janelas, barra e pesquisa */
+.glass{background:linear-gradient(160deg,rgba(16,26,54,.92),rgba(7,12,30,.94));
+ border:1px solid var(--nexus-line);backdrop-filter:blur(14px);
+ box-shadow:0 18px 50px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.06)}
+/* Ícone premium: brilho de vidro, borda luminosa e profundidade */
+.nexus-icon{position:relative;overflow:hidden;border:1px solid rgba(255,255,255,.38);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -10px 18px rgba(0,0,0,.28),0 12px 26px rgba(0,0,0,.5)}
+.nexus-icon::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+ background:linear-gradient(165deg,rgba(255,255,255,.5),rgba(255,255,255,.12) 42%,transparent 60%)}
+.nexus-icon>*{position:relative;z-index:1}
+.nexus-btn{border:1px solid rgba(255,255,255,.35);color:#04222b;font-weight:700;
+ background:linear-gradient(160deg,var(--nexus-a),var(--nexus-b) 45%,var(--nexus-c));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -6px 12px rgba(0,0,0,.18),0 8px 20px var(--nexus-glow)}
+.nexus-ghost{border:1px solid var(--nexus-line);color:#ecfeff;backdrop-filter:blur(8px);
+ background:linear-gradient(160deg,rgba(255,255,255,.14),rgba(255,255,255,.04));
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 6px 16px rgba(0,0,0,.35)}
+.nexus-btn:active,.nexus-ghost:active{transform:scale(.97)}
+@keyframes pop{from{opacity:0;transform:translateY(14px) scale(.98)}to{opacity:1;transform:none}}
+.nexus-pop{animation:pop .22s ease-out}
+</style>
+<style>
+/* ===== Topo: relógio grande, data, saudação e pesquisa ===== */
+header{position:relative;z-index:20;padding:calc(env(safe-area-inset-top) + 12px) 16px 0}
+#linha-topo{display:flex;align-items:flex-end;justify-content:space-between;gap:12px}
+#relogio{font-size:60px;font-weight:700;line-height:1;letter-spacing:.02em;color:#fff;
+ text-shadow:0 4px 24px rgba(0,0,0,.75)}
+#data{margin-top:6px;font-size:16px;font-weight:600;color:#ecfeff;text-transform:capitalize;
+ text-shadow:0 2px 10px rgba(0,0,0,.85)}
+#saudacao{flex:none;border-radius:99px;padding:8px 16px;font-size:18px;font-weight:700;color:#fff}
+#caixa-pesquisa{position:relative;margin-top:12px}
+#caixa-pesquisa svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);
+ width:20px;height:20px;color:rgba(207,250,254,.8);pointer-events:none}
+#pesquisa{width:100%;border-radius:99px;padding:12px 44px;font-size:16px;color:#fff;outline:none}
+#pesquisa::placeholder{color:rgba(207,250,254,.6)}
+#pesquisa:focus{box-shadow:0 0 0 2px var(--nexus-b)}
+#limpar-pesquisa{position:absolute;right:8px;top:50%;transform:translateY(-50%);
+ width:32px;height:32px;border-radius:50%;color:#ecfeff;display:none}
+#resultados{position:absolute;left:0;right:0;top:calc(100% + 8px);z-index:30;
+ max-height:46dvh;overflow-y:auto;border-radius:24px;padding:8px;display:none}
+.resultado{display:flex;width:100%;align-items:center;gap:12px;border-radius:16px;
+ padding:10px 12px;text-align:left;font-weight:600;color:#ecfeff}
+.resultado:active{background:rgba(255,255,255,.1)}
+.resultado small{margin-left:auto;font-size:12px;color:var(--dim);font-weight:400}
+.mini-icone{width:40px;height:40px;flex:none;border-radius:12px;display:flex;
+ align-items:center;justify-content:center;color:#fff}
+.mini-icone svg{width:20px;height:20px;filter:drop-shadow(0 1px 3px rgba(0,0,0,.5))}
+/* ===== Grade de aplicativos ===== */
+main{flex:1;overflow-y:auto;padding:16px 16px 16px}
+#grade{margin:auto;max-width:768px;display:grid;grid-template-columns:repeat(3,1fr);
+ column-gap:8px;row-gap:24px}
+@media(min-width:640px){#grade{grid-template-columns:repeat(4,1fr)}}
+@media(min-width:768px){#grade{grid-template-columns:repeat(6,1fr)}}
+.app{display:flex;flex-direction:column;align-items:center;gap:8px;border-radius:24px;
+ padding:4px 0;transition:transform .15s}
+.app:hover{transform:translateY(-2px)} .app:active{transform:scale(.95)}
+.app .icone{width:68px;height:68px;border-radius:22px;display:flex;align-items:center;
+ justify-content:center;color:#fff}
+.app .icone svg{width:32px;height:32px;filter:drop-shadow(0 2px 5px rgba(0,0,0,.55))}
+.app .g{font-size:36px;font-weight:700;text-shadow:0 2px 5px rgba(0,0,0,.65)}
+.app .nome{position:relative;border-radius:99px;background:rgba(0,0,0,.35);
+ padding:2px 10px;font-size:13px;font-weight:700;line-height:1.25;color:#fff;
+ backdrop-filter:blur(4px);text-shadow:0 1px 6px rgba(0,0,0,.9);text-align:center}
+.app .ponto{position:absolute;bottom:-6px;left:50%;transform:translateX(-50%);
+ width:6px;height:6px;border-radius:50%;background:#67e8f9;
+ box-shadow:0 0 8px rgba(103,232,249,.95);display:none}
+.app.aberto .ponto{display:block}
+#ajuda{margin:24px auto 0;max-width:448px;text-align:center;font-size:12px;
+ color:rgba(207,250,254,.7);text-shadow:0 1px 6px rgba(0,0,0,.9);line-height:1.5}
+</style>
+<style>
+/* ===== Barra de tarefas ===== */
+#rodape{padding:0 8px calc(env(safe-area-inset-bottom) + 8px)}
+#barra{display:flex;align-items:center;gap:8px;border-radius:24px;
+ padding:10px;box-shadow:0 16px 40px rgba(0,0,0,.6)}
+#iniciar,#microfone{width:48px;height:48px;flex:none;border-radius:16px;color:#fff;
+ display:flex;align-items:center;justify-content:center}
+#iniciar svg,#microfone svg{width:24px;height:24px;filter:drop-shadow(0 2px 4px rgba(0,0,0,.5))}
+#iniciar{background:linear-gradient(135deg,#67e8f9,#06b6d4 50%,#1d4ed8)}
+#microfone{background:linear-gradient(135deg,#e879f9,#c026d3 50%,#06b6d4);
+ box-shadow:0 10px 26px rgba(217,70,239,.55)}
+#iniciar:active,#microfone:active{transform:scale(.95)}
+@keyframes pulso-anel{0%{box-shadow:0 0 0 0 rgba(34,211,238,.55)}100%{box-shadow:0 0 0 18px rgba(34,211,238,0)}}
+.ouvindo{animation:pulso-anel 1s ease-out infinite}
+#janelas-abertas{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+#janelas-abertas::-webkit-scrollbar{display:none}
+.tarefa{flex:none;display:flex;align-items:center;gap:6px;border-radius:16px;
+ padding:10px 12px;font-size:14px;font-weight:700}
+.tarefa svg{width:16px;height:16px}
+.tarefa.minimizada{opacity:.6}
+#relogio-barra{flex:none;padding-right:4px;text-align:right;line-height:1.15}
+#hora-barra{font-size:18px;font-weight:700;color:#fff}
+#dia-barra{font-size:11px;color:rgba(207,250,254,.8)}
+/* ===== Menu iniciar ===== */
+#menu-iniciar{position:fixed;inset:0;z-index:25;display:none}
+#menu-iniciar .fundo{position:absolute;inset:0;background:rgba(0,0,0,.45);width:100%}
+#menu-iniciar .caixa{position:absolute;left:8px;right:8px;bottom:96px;
+ max-height:62dvh;overflow-y:auto;border-radius:24px;padding:16px}
+@media(min-width:640px){#menu-iniciar .caixa{right:auto;width:384px}}
+#menu-iniciar h2{margin:0;font-size:20px;color:#fff}
+#menu-grade{margin-top:12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.item-menu{display:flex;align-items:center;gap:10px;border-radius:16px;
+ padding:10px 12px;text-align:left;font-weight:600;color:#ecfeff}
+/* ===== Janelas: arrastar pelo título, minimizar, fechar ===== */
+.janela{position:fixed;left:50%;top:7dvh;width:94vw;max-width:672px;max-height:84dvh;
+ display:flex;flex-direction:column;border-radius:24px}
+.topo-janela{display:flex;align-items:center;gap:10px;padding:12px 16px;
+ border-bottom:1px solid rgba(103,232,249,.2);cursor:grab;touch-action:none;user-select:none}
+.topo-janela:active{cursor:grabbing}
+.topo-janela h2{flex:1;min-width:0;margin:0;font-size:20px;color:#fff;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arraste{font-size:11px;font-weight:600;color:rgba(207,250,254,.6)}
+@media(max-width:639px){.arraste{display:none}}
+.botao-janela{width:40px;height:40px;flex:none;border-radius:12px;color:#ecfeff;
+ display:flex;align-items:center;justify-content:center}
+.botao-janela svg{width:20px;height:20px}
+.fechar{background:linear-gradient(135deg,#fb7185,#be123c);color:#fff}
+.corpo-janela{overflow-y:auto;padding:16px;line-height:1.5}
+</style>
+<style>
+/* ===== Conteúdo dos aplicativos ===== */
+.campo{width:100%;border-radius:16px;border:1px solid rgba(103,232,249,.3);
+ background:rgba(10,19,48,.8);padding:10px 14px;font-size:16px;color:var(--text);
+ box-shadow:inset 0 2px 8px rgba(0,0,0,.35);outline:none}
+.campo::placeholder{color:var(--dim)}
+.campo:focus{border-color:rgba(103,232,249,.8);box-shadow:0 0 0 2px rgba(34,211,238,.3)}
+textarea.campo{min-height:130px;resize:vertical}
+.acao{border-radius:16px;padding:10px 16px}
+.acao:active{transform:scale(.97)}
+.fantasma{border-radius:16px;padding:10px 14px;font-size:14px;font-weight:600}
+.fantasma:active{transform:scale(.97)}
+.linha{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.coluna{display:flex;flex-direction:column;gap:12px}
+.cartao{display:flex;align-items:center;gap:8px;border-radius:12px;
+ border:1px solid rgba(103,232,249,.15);background:rgba(255,255,255,.05);padding:8px 12px}
+.cartao .cresce{flex:1;min-width:0}
+.cartao b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#ecfeff}
+.cartao small{font-size:12px;color:var(--dim)}
+.vazio{border:1px dashed rgba(103,232,249,.25);border-radius:12px;
+ padding:24px 16px;text-align:center;font-size:14px;color:var(--dim)}
+.rotulo{font-size:14px;font-weight:600;color:#cffafe}
+.apagado{color:var(--dim);font-size:14px}
+.teclas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.teclas button{border-radius:16px;padding:14px 0;font-size:18px;font-weight:700}
+#visor-calc{border-radius:16px;background:rgba(2,6,23,.7);padding:16px;
+ text-align:right;font-size:34px;font-weight:700;color:#fff;min-height:74px;word-break:break-all}
+table.planilha{border-collapse:collapse;width:100%}
+table.planilha td{border:1px solid rgba(103,232,249,.25);padding:0}
+table.planilha input{width:100%;min-width:64px;background:transparent;border:0;
+ color:#fff;padding:9px;outline:none;font-size:15px}
+#desenho{width:100%;height:300px;border-radius:16px;background:#fff;touch-action:none}
+.cor{width:36px;height:36px;border-radius:50%;border:2px solid rgba(255,255,255,.5)}
+.tema-caixa{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tema{display:flex;flex-direction:column;align-items:center;gap:6px;border-radius:16px;
+ border:1px solid rgba(103,232,249,.2);background:rgba(255,255,255,.05);padding:10px 4px;
+ font-size:11px;font-weight:700;color:#ecfeff}
+.tema.usando{border-color:#fff;background:rgba(255,255,255,.15)}
+.tema i{width:40px;height:40px;border-radius:50%;display:block}
+.abas{display:flex;gap:6px}
+.aba{flex:1;border-radius:14px;padding:9px 4px;font-weight:700;font-size:14px}
+.conversa{display:flex;flex-direction:column;gap:8px;max-height:38dvh;overflow-y:auto}
+.balao{max-width:88%;border-radius:18px;padding:10px 14px;line-height:1.45}
+.balao.eu{align-self:flex-end;background:linear-gradient(150deg,var(--nexus-b),var(--nexus-c));color:#04222b;font-weight:600}
+.balao.ia{align-self:flex-start;background:rgba(255,255,255,.08);color:#ecfeff}
+.eq{display:flex;align-items:flex-end;gap:5px;height:44px;justify-content:center}
+.eq i{width:8px;border-radius:99px;background:linear-gradient(to top,#06b6d4,#e879f9);height:100%}
+@keyframes eq{0%,100%{transform:scaleY(.3)}50%{transform:scaleY(1)}}
+.eq.tocando i{transform-origin:bottom;animation:eq .7s ease-in-out infinite}
+.galeria{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.galeria img{width:100%;height:96px;object-fit:cover;border-radius:14px}
+.slide-palco{border-radius:20px;padding:40px 24px;text-align:center;min-height:220px;
+ display:flex;flex-direction:column;justify-content:center;
+ background:linear-gradient(135deg,#312e81,#0b1226 55%,#164e63)}
+.slide-palco h3{margin:0 0 10px;font-size:30px;color:#fff}
+.slide-palco p{margin:0;color:#cffafe;font-size:17px;white-space:pre-wrap}
+</style>
+<style>
+/* ===== Avisos no canto, "ouvindo" e tela de abertura ===== */
+#avisos{position:fixed;right:12px;top:calc(env(safe-area-inset-top) + 12px);z-index:50;
+ width:min(88vw,340px);display:flex;flex-direction:column;gap:8px;pointer-events:none}
+@keyframes aviso-in{from{opacity:0;transform:translateX(28px) scale(.97)}to{opacity:1;transform:none}}
+.aviso{pointer-events:auto;display:flex;align-items:flex-start;gap:10px;border-radius:24px;
+ padding:14px;animation:aviso-in .28s cubic-bezier(.2,.9,.3,1.15) both;
+ box-shadow:0 16px 40px rgba(0,0,0,.6),0 8px 26px var(--nexus-glow)}
+.aviso b{display:block;font-size:16px;line-height:1.2;color:#fff}
+.aviso p{margin:2px 0 0;font-size:14px;line-height:1.35;color:#ecfeff}
+.aviso .fechar-aviso{width:32px;height:32px;flex:none;border-radius:50%;color:#cffafe;
+ display:flex;align-items:center;justify-content:center}
+.aviso .fechar-aviso svg{width:16px;height:16px}
+#ouvindo{position:fixed;left:0;right:0;bottom:112px;z-index:40;display:none;
+ justify-content:center;padding:0 16px}
+#ouvindo p{display:flex;align-items:center;gap:8px;border-radius:99px;
+ padding:12px 16px;font-weight:600;color:#ecfeff;margin:0}
+#ouvindo svg{width:20px;height:20px;color:#f0abfc}
+#abertura{position:fixed;inset:0;z-index:60;width:100%;display:flex;flex-direction:column;
+ align-items:center;justify-content:center;background:rgba(2,3,10,.92);padding:0 24px}
+@keyframes gira{from{transform:rotate(0)}to{transform:rotate(360deg)}}
+.anel{position:absolute;inset:0;border-radius:50%;border:1px dashed rgba(103,232,249,.5);
+ animation:gira 2.6s linear infinite}
+.anel.dois{inset:16px;border-style:solid;border-color:rgba(103,232,249,.25);
+ animation-direction:reverse}
+.anel i{position:absolute;left:50%;top:0;width:12px;height:12px;border-radius:50%;
+ background:#67e8f9;transform:translate(-50%,-50%);box-shadow:0 0 16px rgba(103,232,249,.95)}
+@keyframes logo-in{0%{opacity:0;transform:scale(.82);letter-spacing:.55em}
+ 55%{opacity:1;transform:scale(1.03)}100%{opacity:1;transform:scale(1);letter-spacing:.34em}}
+#abertura .marca{margin-top:24px;font-size:48px;font-weight:700;color:#fff;
+ animation:logo-in 1.15s cubic-bezier(.2,.8,.25,1) both}
+#abertura .sub{margin-top:4px;font-size:16px;font-weight:600;letter-spacing:.42em;color:#a5f3fc}
+#abertura .trilho{margin-top:32px;width:208px;height:6px;border-radius:99px;
+ background:rgba(255,255,255,.12);overflow:hidden;display:block}
+@keyframes carrega{from{width:4%}to{width:100%}}
+#abertura .trilho i{display:block;height:100%;border-radius:99px;
+ background:linear-gradient(90deg,var(--nexus-a),var(--nexus-b));
+ animation:carrega 1.55s ease-out both}
+#abertura .ola{margin-top:16px;font-size:14px;color:rgba(207,250,254,.8)}
+@keyframes boot-out{to{opacity:0;visibility:hidden}}
+#abertura.saindo{animation:boot-out .45s ease-in both}
+@media(prefers-reduced-motion:reduce){.nexus-pop,.ouvindo,.eq.tocando i,.anel,
+ #abertura .marca,#abertura .trilho i,.aviso{animation:none}}
+</style>
+<style>
+/* Ajustes finos de espaçamento, iguais aos do aplicativo */
+p{margin:0}
+#limpar-pesquisa svg{width:18px;height:18px;display:block;margin:auto}
+select.campo option{background:#0b1226;color:#e6f2ff}
+input[type="search"]{-webkit-appearance:none;appearance:none}
+</style>
+</head>
+<body>
+<!-- Papel de parede: sistema solar animado desenhado em canvas -->
+<canvas id="ceu" aria-hidden="true"></canvas>
+
+<div id="tela">
+  <header>
+    <div id="linha-topo">
+      <div>
+        <div id="relogio" class="font-display">--:--</div>
+        <div id="data">Carregando…</div>
+      </div>
+      <p id="saudacao" class="nexus-ghost font-display">Olá, José</p>
+    </div>
+    <div id="caixa-pesquisa">
+      <span id="icone-pesquisa"></span>
+      <input id="pesquisa" class="glass" type="search" autocomplete="off"
+        placeholder="Pesquisar aplicativo… (ex.: notas, gmail, calculadora)"
+        aria-label="Pesquisar aplicativo">
+      <button id="limpar-pesquisa" aria-label="Limpar pesquisa"></button>
+      <div id="resultados" class="glass nexus-pop"></div>
+    </div>
+  </header>
+
+  <main aria-label="Aplicativos do NEXUS">
+    <div id="grade"></div>
+    <p id="ajuda">Toque num aplicativo para abrir. No <strong>Google</strong> estão todos os
+    serviços: Gmail, YouTube, Drive, Maps, Gemini e mais. Ou toque no microfone da barra de
+    baixo e fale um pedido pequeno: “criar nota…”, “abrir Google”, “quanto é…”.</p>
+  </main>
+
+  <div id="rodape">
+    <nav id="barra" class="glass" aria-label="Barra de tarefas">
+      <button id="iniciar" class="nexus-icon" aria-label="Abrir lista de aplicativos"></button>
+      <div id="janelas-abertas"></div>
+      <button id="microfone" class="nexus-icon"
+        aria-label="Voz IA: falar um pedido para o assistente"></button>
+      <div id="relogio-barra">
+        <div id="hora-barra" class="font-display">--:--</div>
+        <div id="dia-barra">--/--</div>
+      </div>
+    </nav>
+  </div>
+</div>
+
+<div id="menu-iniciar" role="dialog" aria-label="Lista de aplicativos">
+  <button class="fundo" aria-label="Fechar lista de aplicativos"></button>
+  <div class="caixa glass nexus-pop">
+    <h2 class="font-display">Aplicativos</h2>
+    <div id="menu-grade"></div>
+  </div>
+</div>
+
+<div id="avisos" aria-live="polite"></div>
+<div id="ouvindo" role="status"><p class="glass nexus-pop"><span id="ouvindo-icone"></span>
+  Ouvindo… fale o pedido agora</p></div>
+
+<button id="abertura" aria-label="Pular tela de abertura">
+  <span style="position:relative;width:144px;height:144px;display:flex;align-items:center;justify-content:center" aria-hidden="true">
+    <span class="anel"><i></i></span><span class="anel dois"></span>
+    <span class="nexus-icon" style="width:80px;height:80px;border-radius:26px;display:flex;align-items:center;justify-content:center;background:linear-gradient(150deg,var(--nexus-a),var(--nexus-c));box-shadow:0 18px 44px var(--nexus-glow)">
+      <span class="font-display" style="font-size:48px;font-weight:700;color:#fff;text-shadow:0 3px 8px rgba(0,0,0,.55)">N</span>
+    </span>
+  </span>
+  <span class="marca font-display">NEXUS</span>
+  <span class="sub font-display">DESKTOP MOBILE</span>
+  <span class="trilho"><i></i></span>
+  <span class="ola" id="abertura-ola">Preparando sua área de trabalho…</span>
+</button>
+<script>
+"use strict";
+/* ==========================================================
+   JAVASCRIPT: é aqui que o NEXUS "pensa" e reage.
+   Cada bloco tem um comentário simples explicando o que faz.
+   ========================================================== */
+const $=(s)=>document.querySelector(s);
+const NOME="José"; // <-- troque aqui o nome da saudação
+const norm=(s)=>s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").trim();
+const esc=(s)=>String(s).replace(/[&<>"']/g,(c)=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+/* ===== Ícones desenhados em SVG (mesmo estilo do aplicativo) ===== */
+const P={
+ monitor:'<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
+ folder:'<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
+ file:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M10 9H8M16 13H8M16 17H8"/>',
+ globe:'<circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/>',
+ bot:'<path d="M12 8V4H8"/><rect x="4" y="8" width="16" height="12" rx="2"/><path d="M2 14h2M20 14h2M15 13v2M9 13v2"/>',
+ music:'<path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/>',
+ note:'<path d="M13.4 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7.4"/><path d="M2 6h4M2 10h4M2 14h4M2 18h4"/><path d="M21.4 15.6 16 21l-4 1 1-4 5.4-5.4a2.1 2.1 0 0 1 3 3Z"/>',
+ calendar:'<path d="M8 2v4M16 2v4M3 10h18"/><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/>',
+ calc:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 11h.01M12 11h.01M16 11h.01M8 15h.01M12 15h.01M16 15h.01M8 19h.01M12 19h.01M16 19h.01"/>',
+ image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+ video:'<path d="m16 10 6-3v10l-6-3"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+ terminal:'<path d="m4 17 6-6-6-6M12 19h8"/>',
+ download:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/>',
+ settings:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9 17 7M7 17l-2.1 2.1"/>',
+ sheet:'<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4M8 13h8M8 17h8M12 13v8"/>',
+ slides:'<path d="M2 3h20M21 3v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V3"/><path d="m9 21 3-3 3 3"/>',
+ paint:'<path d="m14.6 12.6 4.7-4.7a2.4 2.4 0 0 0-3.4-3.4l-4.7 4.7"/><path d="M12 8c-1.7 1.7-2.5 3.5-2.5 5.5a2.5 2.5 0 1 1-5 0C4.5 9 8 5.5 12 4.5"/><path d="m5 21 4.5-4.5"/>',
+ activity:'<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+ trash:'<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/>',
+ grid:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 12h18M12 3v18"/>',
+ mic:'<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',
+ search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+ x:'<path d="M18 6 6 18M6 6l12 12"/>', minus:'<path d="M5 12h14"/>',
+ bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+ check:'<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+ play:'<polygon points="6 3 20 12 6 21 6 3"/>',
+ mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/>',
+ drive:'<path d="M22 12H2M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.7 4H7.3a2 2 0 0 0-1.8 1.1Z"/><path d="M6 16h.01M10 16h.01"/>',
+ pin:'<path d="M20 10c0 4.99-5.54 10.19-7.4 11.79a1 1 0 0 1-1.2 0C9.54 20.19 4 14.99 4 10a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+ lang:'<path d="m5 8 6 6M4 14l6-6 2-3M2 5h12M7 2h1M22 22l-5-10-5 10M14 18h6"/>',
+ news:'<path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-4 0V9"/><path d="M18 14h-8M15 18h-5M10 6h8v4h-8z"/>',
+ sparkles:'<path d="M12 3l1.9 5.8L20 10l-6.1 1.2L12 17l-1.9-5.8L4 10l6.1-1.2Z"/><path d="M19 15l.9 2.6L22.5 18.5l-2.6.9L19 22l-.9-2.6-2.6-.9 2.6-.9Z"/>',
+ flask:'<path d="M10 2v6.3L4.5 18a2 2 0 0 0 1.8 3h11.4a2 2 0 0 0 1.8-3L14 8.3V2M8.5 2h7M7 16h10"/>',
+ sliders:'<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
+};
+const icone=(nome,grossura=2.2)=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${grossura}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[nome]||""}</svg>`;
+</script>
+<script>
+/* ===== Os 21 aplicativos, na mesma ordem e cores do aplicativo ===== */
+const APPS=[
+ ["meupc","Meu PC","monitor","#0ea5e9","#1e3a8a"],
+ ["arquivos","Arquivos","folder","#f59e0b","#92400e"],
+ ["documentos","Documentos","file","#38bdf8","#075985"],
+ ["navegador","Navegador","globe","#22d3ee","#155e75"],
+ ["nexusai","NEXUS AI","bot","#a78bfa","#4c1d95"],
+ ["musica","Música IA","music","#f472b6","#831843"],
+ ["notas","Notas","note","#facc15","#a16207"],
+ ["agenda","Agenda","calendar","#34d399","#065f46"],
+ ["calculadora","Calculadora","calc","#94a3b8","#334155"],
+ ["galeria","Galeria","image","#2dd4bf","#134e4a"],
+ ["videos","Vídeos","video","#818cf8","#312e81"],
+ ["terminal","Terminal","terminal","#4ade80","#14532d"],
+ ["downloads","Downloads","download","#4ade80","#166534"],
+ ["ajustes","Ajustes","settings","#cbd5e1","#475569"],
+ ["excel","Excel","sheet","#22c55e","#14532d"],
+ ["google","Google","grid","#60a5fa","#1d4ed8"],
+ ["word","Word","file","#3b82f6","#1e3a8a"],
+ ["slides","Slides","slides","#fb923c","#9a3412"],
+ ["paint","Paint","paint","#e879f9","#701a75"],
+ ["monitor","Monitor PC","activity","#22d3ee","#164e63"],
+ ["lixeira","Lixeira","trash","#64748b","#1e293b"],
+];
+const appPorId=(id)=>APPS.find((a)=>a[0]===id);
+/* Fundo do ícone: o Google é o círculo colorido com o G, igual ao app */
+function fundoIcone(app){
+ return app[0]==="google"
+  ? "background:conic-gradient(from 210deg,#ea4335 0 25%,#fbbc05 25% 50%,#34a853 50% 75%,#4285f4 75% 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -10px 18px rgba(0,0,0,.28),0 14px 30px rgba(66,133,244,.6)"
+  : `background:linear-gradient(150deg,${app[3]},${app[4]});box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -10px 18px rgba(0,0,0,.28),0 14px 30px ${app[4]}cc`;
+}
+function desenhoIcone(app){
+ return app[0]==="google"
+  ? '<span class="g font-display" aria-hidden="true">G</span>' : icone(app[2]);
+}
+
+/* ===== Pasta Google: todos os serviços oficiais ===== */
+const GOOGLE=[
+ ["Pesquisa Google","Pesquisar na internet","https://www.google.com/","search","conic-gradient(from 210deg,#ea4335 0 25%,#fbbc05 25% 50%,#34a853 50% 75%,#4285f4 75% 100%)"],
+ ["YouTube","Vídeos e louvor","https://www.youtube.com/","play","linear-gradient(150deg,#ff3b30,#c40000)"],
+ ["Gmail","Seu e-mail","https://mail.google.com/","mail","linear-gradient(150deg,#ea4335,#b3261e)"],
+ ["Google Drive","Arquivos na nuvem","https://drive.google.com/","drive","linear-gradient(150deg,#34a853,#fbbc05 55%,#4285f4)"],
+ ["Google Fotos","Suas fotos","https://photos.google.com/","image","conic-gradient(from 45deg,#ea4335 0 25%,#fbbc05 25% 50%,#34a853 50% 75%,#4285f4 75% 100%)"],
+ ["Google Maps","Mapas e rotas","https://maps.google.com/","pin","linear-gradient(150deg,#34a853,#1e8e3e)"],
+ ["Google Agenda","Compromissos","https://calendar.google.com/","calendar","linear-gradient(150deg,#4285f4,#1a56c4)"],
+ ["Documentos","Textos (Docs)","https://docs.google.com/","file","linear-gradient(150deg,#4285f4,#2b5fc7)"],
+ ["Planilhas","Tabelas (Sheets)","https://sheets.google.com/","sheet","linear-gradient(150deg,#34a853,#188038)"],
+ ["Apresentações","Slides","https://slides.google.com/","slides","linear-gradient(150deg,#fbbc05,#f29900)"],
+ ["Tradutor","Traduzir textos","https://translate.google.com/","lang","linear-gradient(150deg,#4285f4,#7b1fa2)"],
+ ["Notícias","Google Notícias","https://news.google.com/","news","linear-gradient(150deg,#1a73e8,#174ea6)"],
+ ["Play Store","Aplicativos","https://play.google.com/","play","linear-gradient(150deg,#00d2ff,#34a853 45%,#fbbc05 75%,#ea4335)"],
+ ["Gemini","IA do Google","https://gemini.google.com/","sparkles","linear-gradient(150deg,#4285f4,#9b72cb 55%,#d96570)"],
+ ["AI Studio","Criar com IA","https://aistudio.google.com/","flask","linear-gradient(150deg,#1a73e8,#9b72cb)"],
+];
+</script>
+<script>
+/* ===== Sistema solar aproximado (papel de parede animado) =====
+   Mesmo desenho do aplicativo: Sol grande no centro, órbitas
+   passando das bordas e planetas nomeados girando. */
+const PLANETAS=[
+ {nome:"Mercúrio",cor:"#b8a89a",tam:2.2,orbita:.14,vel:1.6},
+ {nome:"Vênus",cor:"#e8c47a",tam:3.6,orbita:.21,vel:1.18},
+ {nome:"Terra",cor:"#4da3ff",tam:3.8,orbita:.29,vel:1.0},
+ {nome:"Marte",cor:"#ff7a4d",tam:3.0,orbita:.37,vel:.81},
+ {nome:"Júpiter",cor:"#e0b48c",tam:8.5,orbita:.50,vel:.44},
+ {nome:"Saturno",cor:"#ecd9a0",tam:7.2,orbita:.64,vel:.32,anel:true},
+ {nome:"Urano",cor:"#8fe3e0",tam:5.2,orbita:.78,vel:.23},
+ {nome:"Netuno",cor:"#5b7fff",tam:5.0,orbita:.91,vel:.18},
+];
+const ajustes={ // guardados no aparelho: tema, velocidade, nomes, voz
+ tema:localStorage.getItem("nexus-tema")||"azul",
+ velocidade:Number(localStorage.getItem("nexus-vel")??1),
+ nomes:localStorage.getItem("nexus-nomes")!=="0",
+ voz:localStorage.getItem("nexus-voz")!=="0",
+};
+document.documentElement.dataset.nexusTheme=ajustes.tema;
+(function ceu(){
+ const canvas=$("#ceu"),ctx=canvas.getContext("2d");
+ let w=0,h=0;
+ const estrelas=Array.from({length:260},()=>({x:Math.random(),y:Math.random(),
+  r:Math.random()*1.4+.3,tw:Math.random()*Math.PI*2}));
+ function tamanho(){
+  const dpr=Math.min(devicePixelRatio||1,2);
+  w=canvas.clientWidth;h=canvas.clientHeight;
+  canvas.width=w*dpr;canvas.height=h*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);
+ }
+ tamanho();addEventListener("resize",tamanho);
+ const parado=matchMedia("(prefers-reduced-motion: reduce)").matches;
+ let t=Math.random()*100,ultimo=performance.now();
+ function desenhar(agora){
+  const dt=Math.min((agora-ultimo)/1000,.05);ultimo=agora;
+  if(!parado)t+=dt*ajustes.velocidade;
+  const fundo=ctx.createRadialGradient(w/2,h*.42,10,w/2,h*.42,Math.max(w,h));
+  fundo.addColorStop(0,"#0a1430");fundo.addColorStop(.55,"#050816");fundo.addColorStop(1,"#02030a");
+  ctx.fillStyle=fundo;ctx.fillRect(0,0,w,h);
+  for(const s of estrelas){
+   ctx.globalAlpha=.35+.65*Math.abs(Math.sin(t*.7+s.tw));
+   ctx.fillStyle="#dbeafe";ctx.beginPath();
+   ctx.arc(s.x*w,s.y*h,s.r,0,Math.PI*2);ctx.fill();
+  }
+  ctx.globalAlpha=1;
+  // Zoom aproximado: o sistema solar ocupa bem mais a tela
+  const cx=w/2,cy=h*.46,maxR=Math.min(w,h)*.74;
+  for(const p of PLANETAS){
+   ctx.strokeStyle="rgba(103,232,249,.22)";ctx.lineWidth=1.2;
+   ctx.beginPath();ctx.arc(cx,cy,maxR*p.orbita,0,Math.PI*2);ctx.stroke();
+  }
+  const solR=Math.max(26,maxR*.11);
+  const brilho=ctx.createRadialGradient(cx,cy,solR*.4,cx,cy,solR*4.6);
+  brilho.addColorStop(0,"rgba(251,191,36,.65)");
+  brilho.addColorStop(.4,"rgba(249,115,22,.24)");brilho.addColorStop(1,"rgba(249,115,22,0)");
+  ctx.fillStyle=brilho;ctx.beginPath();ctx.arc(cx,cy,solR*4.6,0,Math.PI*2);ctx.fill();
+  const sol=ctx.createRadialGradient(cx-solR*.3,cy-solR*.3,solR*.1,cx,cy,solR);
+  sol.addColorStop(0,"#fff7d6");sol.addColorStop(.55,"#fbbf24");sol.addColorStop(1,"#f97316");
+  ctx.fillStyle=sol;ctx.beginPath();ctx.arc(cx,cy,solR,0,Math.PI*2);ctx.fill();
+  PLANETAS.forEach((p,i)=>{
+   const ang=t*p.vel*.35+i*2.4,r=maxR*p.orbita;
+   const x=cx+Math.cos(ang)*r,y=cy+Math.sin(ang)*r;
+   const pr=Math.max(3.5,p.tam*(maxR/190));
+   const halo=ctx.createRadialGradient(x,y,pr*.6,x,y,pr*2.6);
+   halo.addColorStop(0,p.cor+"55");halo.addColorStop(1,p.cor+"00");
+   ctx.fillStyle=halo;ctx.beginPath();ctx.arc(x,y,pr*2.6,0,Math.PI*2);ctx.fill();
+   const pg=ctx.createRadialGradient(x-pr*.4,y-pr*.4,pr*.1,x,y,pr);
+   pg.addColorStop(0,"#ffffff");pg.addColorStop(.35,p.cor);pg.addColorStop(1,"#0b1226");
+   ctx.fillStyle=pg;ctx.beginPath();ctx.arc(x,y,pr,0,Math.PI*2);ctx.fill();
+   if(p.anel){ctx.strokeStyle="rgba(236,217,160,.85)";
+    ctx.lineWidth=Math.max(1.4,pr*.32);ctx.beginPath();
+    ctx.ellipse(x,y,pr*1.9,pr*.55,-.35,0,Math.PI*2);ctx.stroke();}
+   if(ajustes.nomes){
+    ctx.font="700 12px Rajdhani, system-ui, sans-serif";ctx.textAlign="center";
+    ctx.shadowColor="rgba(0,0,0,.9)";ctx.shadowBlur=5;
+    ctx.fillStyle="rgba(235,246,255,.95)";ctx.fillText(p.nome,x,y-pr-7);
+    ctx.shadowBlur=0;
+   }
+  });
+  requestAnimationFrame(desenhar);
+ }
+ requestAnimationFrame(desenhar);
+})();
+</script>
+<script>
+/* ===== Relógio grande, data por extenso e saudação ===== */
+function saudacaoAtual(){
+ const h=new Date().getHours();
+ return h<12?"Bom dia":h<18?"Boa tarde":"Boa noite";
+}
+function atualizarRelogio(){
+ const agora=new Date();
+ const hora=agora.toLocaleTimeString("pt-BR",{hour:"2-digit",minute:"2-digit"});
+ $("#relogio").textContent=hora;$("#hora-barra").textContent=hora;
+ $("#dia-barra").textContent=agora.toLocaleDateString("pt-BR",{day:"2-digit",month:"2-digit"});
+ $("#data").textContent=agora.toLocaleDateString("pt-BR",
+  {weekday:"long",day:"numeric",month:"long",year:"numeric"});
+ $("#saudacao").textContent=`${saudacaoAtual()}, ${NOME}`;
+}
+atualizarRelogio();setInterval(atualizarRelogio,1000);
+
+/* ===== Avisos no canto da tela (somem sozinhos) ===== */
+function avisar(titulo,texto,tipo="info"){
+ const caixa=document.createElement("div");
+ caixa.className="aviso glass";caixa.setAttribute("role","status");
+ const fundo=tipo==="alert"?"linear-gradient(150deg,#fbbf24,#b45309)"
+  :"linear-gradient(150deg,var(--nexus-a),var(--nexus-c))";
+ caixa.innerHTML=`<span class="nexus-icon mini-icone" style="background:${fundo};border-radius:16px">
+   ${icone(tipo==="ok"?"check":"bell")}</span>
+  <span style="flex:1;min-width:0"><b class="font-display">${esc(titulo)}</b>
+  <p>${esc(texto)}</p></span>
+  <button class="fechar-aviso" aria-label="Fechar aviso">${icone("x")}</button>`;
+ caixa.querySelector(".fechar-aviso").onclick=()=>caixa.remove();
+ $("#avisos").appendChild(caixa);
+ setTimeout(()=>caixa.remove(),5200);
+}
+function falar(texto){
+ if(ajustes.voz){try{
+  const voz=new SpeechSynthesisUtterance(texto);voz.lang="pt-BR";
+  speechSynthesis.cancel();speechSynthesis.speak(voz);
+ }catch(e){/* sem voz, o aviso na tela já mostra */}}
+}
+
+/* ===== Grade de aplicativos e menu iniciar ===== */
+const grade=$("#grade");
+for(const app of APPS){
+ const botao=document.createElement("button");
+ botao.className="app";botao.id="app-"+app[0];
+ botao.setAttribute("aria-label","Abrir "+app[1]);
+ botao.innerHTML=`<span class="nexus-icon icone" style="${fundoIcone(app)}">
+   ${desenhoIcone(app)}</span>
+  <span class="nome">${app[1]}<span class="ponto"></span></span>`;
+ botao.onclick=()=>abrirApp(app[0]);
+ grade.appendChild(botao);
+}
+const menuGrade=$("#menu-grade");
+for(const app of APPS){
+ const botao=document.createElement("button");
+ botao.className="item-menu nexus-ghost";
+ botao.innerHTML=`<span class="nexus-icon mini-icone"
+   style="background:linear-gradient(150deg,${app[3]},${app[4]})">${icone(app[2])}</span>${app[1]}`;
+ botao.onclick=()=>{$("#menu-iniciar").style.display="none";abrirApp(app[0]);};
+ menuGrade.appendChild(botao);
+}
+$("#iniciar").innerHTML=icone("grid");
+$("#microfone").innerHTML=icone("mic");
+$("#icone-pesquisa").innerHTML=icone("search");
+$("#limpar-pesquisa").innerHTML=icone("x");
+$("#ouvindo-icone").innerHTML=icone("mic");
+$("#iniciar").onclick=()=>{
+ const menu=$("#menu-iniciar");
+ menu.style.display=menu.style.display==="block"?"none":"block";
+};
+$("#menu-iniciar .fundo").onclick=()=>{$("#menu-iniciar").style.display="none";};
+</script>
+<script>
+/* ===== Pesquisa: acha aplicativo e serviço do Google ===== */
+const campoPesquisa=$("#pesquisa"),resultados=$("#resultados");
+function fecharPesquisa(){resultados.style.display="none";}
+campoPesquisa.addEventListener("input",()=>{
+ const termo=norm(campoPesquisa.value);
+ $("#limpar-pesquisa").style.display=termo?"block":"none";
+ if(!termo){fecharPesquisa();return;}
+ const apps=APPS.filter((a)=>norm(a[1]).includes(termo));
+ const servicos=GOOGLE.filter((s)=>norm(s[0]).includes(termo)||norm(s[1]).includes(termo));
+ resultados.innerHTML="";
+ if(!apps.length&&!servicos.length){
+  resultados.innerHTML=`<p style="padding:16px 12px;text-align:center;font-size:14px;color:#cffafe;margin:0">
+   Nenhum aplicativo com “${esc(campoPesquisa.value)}”. Tente “notas”, “agenda”, “gmail” ou “calculadora”.</p>`;
+ }
+ for(const app of apps){
+  const b=document.createElement("button");b.className="resultado";
+  b.innerHTML=`<span class="nexus-icon mini-icone"
+    style="background:linear-gradient(150deg,${app[3]},${app[4]})">${icone(app[2])}</span>
+    ${app[1]}<small>aplicativo</small>`;
+  b.onclick=()=>{campoPesquisa.value="";fecharPesquisa();abrirApp(app[0]);};
+  resultados.appendChild(b);
+ }
+ for(const s of servicos){
+  const b=document.createElement("button");b.className="resultado";
+  b.innerHTML=`<span class="nexus-icon mini-icone" style="background:${s[4]}">${icone(s[3])}</span>
+    ${s[0]}<small>Google · aba nova</small>`;
+  b.onclick=()=>window.open(s[2],"_blank","noopener");
+  resultados.appendChild(b);
+ }
+ resultados.style.display="block";
+});
+campoPesquisa.addEventListener("keydown",(e)=>{
+ if(e.key!=="Enter")return;
+ const termo=norm(campoPesquisa.value);
+ const app=APPS.find((a)=>norm(a[1]).includes(termo));
+ const servico=GOOGLE.find((s)=>norm(s[0]).includes(termo));
+ if(app){campoPesquisa.value="";fecharPesquisa();abrirApp(app[0]);}
+ else if(servico)window.open(servico[2],"_blank","noopener");
+});
+$("#limpar-pesquisa").onclick=()=>{
+ campoPesquisa.value="";fecharPesquisa();
+ $("#limpar-pesquisa").style.display="none";campoPesquisa.focus();
+};
+document.addEventListener("pointerdown",(e)=>{
+ if(!e.target.closest("#caixa-pesquisa"))fecharPesquisa();
+});
+
+/* ===== Tela de abertura: some sozinha ou ao tocar ===== */
+$("#abertura-ola").textContent=`${saudacaoAtual()}, ${NOME} — preparando sua área de trabalho…`;
+let aberturaFechada=false;
+function fecharAbertura(){
+ if(aberturaFechada)return;aberturaFechada=true;
+ const abertura=$("#abertura");abertura.classList.add("saindo");
+ setTimeout(()=>abertura.remove(),500);
+}
+$("#abertura").onclick=fecharAbertura;
+setTimeout(fecharAbertura,1900);
+</script>
+<script>
+/* ===== Suas coisas guardadas neste aparelho =====
+   Notas, tarefas, documentos, planilhas e slides viram "itens".
+   Rotinas do piloto automático e o histórico também ficam aqui. */
+const ler=(chave,padrao)=>{try{return JSON.parse(localStorage.getItem(chave))??padrao;}catch(e){return padrao;}};
+let itens=ler("nexus-itens",[]);
+let rotinas=ler("nexus-rotinas",[]);
+let historico=ler("nexus-historico",[]);
+const guardar=()=>{
+ localStorage.setItem("nexus-itens",JSON.stringify(itens));
+ localStorage.setItem("nexus-rotinas",JSON.stringify(rotinas));
+ localStorage.setItem("nexus-historico",JSON.stringify(historico.slice(0,60)));
+};
+const ROTULO={note:"Nota",task:"Tarefa",doc:"Documento",sheet:"Planilha",slides:"Slides"};
+const APP_DO_TIPO={note:"notas",task:"agenda",doc:"documentos",sheet:"excel",slides:"slides"};
+function salvarItem(tipo,titulo,corpo,vence=null,id=null){
+ if(id){const item=itens.find((i)=>i.id===id);
+  if(item)Object.assign(item,{title:titulo,body:corpo,dueAt:vence,updatedAt:Date.now()});}
+ else itens.unshift({id:Date.now()+Math.random(),kind:tipo,title:titulo,body:corpo,
+  dueAt:vence,done:false,deleted:false,updatedAt:Date.now()});
+ guardar();
+}
+function baixarTexto(nome,texto){
+ const a=document.createElement("a");
+ a.href=URL.createObjectURL(new Blob([texto],{type:"text/plain;charset=utf-8"}));
+ a.download=nome;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+}
+const vazio=(texto)=>`<p class="vazio">${texto}</p>`;
+
+/* ===== Janelas: abrir, arrastar, minimizar e trocar pela barra ===== */
+const janelas=new Map(); // id do app -> {janela, tarefa, x, y}
+let ordem=30,ativa=null;
+function marcarGrade(){
+ for(const app of APPS)$("#app-"+app[0]).classList.toggle("aberto",janelas.has(app[0]));
+}
+function trazerParaFrente(id){
+ ativa=id;
+ for(const [outro,reg] of janelas){
+  reg.tarefa.className="tarefa "+(outro===id?"nexus-btn":"nexus-ghost")
+   +(reg.janela.style.display==="none"?" minimizada":"");
+ }
+ const reg=janelas.get(id);
+ if(reg)reg.janela.style.zIndex=++ordem;
+}
+function abrirApp(id){
+ const app=appPorId(id);if(!app)return;
+ if(janelas.has(id)){
+  const reg=janelas.get(id);reg.janela.style.display="flex";
+  trazerParaFrente(id);return reg.janela;
+ }
+ const janela=document.createElement("section");
+ janela.className="janela glass nexus-pop";
+ janela.setAttribute("role","dialog");janela.setAttribute("aria-label",app[1]);
+ const desloc=(janelas.size%4)*18;
+ janela.style.transform=`translate(calc(-50% + ${desloc}px),${desloc}px)`;
+ janela.innerHTML=`
+  <header class="topo-janela">
+   <span class="nexus-icon mini-icone"
+     style="background:linear-gradient(150deg,${app[3]},${app[4]})">${icone(app[2])}</span>
+   <h2 class="font-display">${app[1]}</h2>
+   <span class="arraste">arraste para mover</span>
+   <button class="botao-janela nexus-ghost minimizar" aria-label="Minimizar ${app[1]}">${icone("minus")}</button>
+   <button class="botao-janela nexus-icon fechar" aria-label="Fechar ${app[1]}">${icone("x")}</button>
+  </header>
+  <div class="corpo-janela"></div>`;
+ document.body.appendChild(janela);
+ const tarefa=document.createElement("button");
+ tarefa.innerHTML=`${icone(app[2])} ${app[1]}`;
+ tarefa.onclick=()=>{
+  if(ativa===id&&janela.style.display!=="none")minimizar(id);
+  else{janela.style.display="flex";trazerParaFrente(id);}
+ };
+ $("#janelas-abertas").appendChild(tarefa);
+ janelas.set(id,{janela,tarefa,x:desloc,y:desloc});
+ janela.querySelector(".minimizar").onclick=()=>minimizar(id);
+ janela.querySelector(".fechar").onclick=()=>{
+  janela.remove();tarefa.remove();janelas.delete(id);
+  if(ativa===id)ativa=null;marcarGrade();
+ };
+ janela.addEventListener("pointerdown",()=>trazerParaFrente(id));
+ arrastar(id,janela.querySelector(".topo-janela"));
+ desenharApp(id,janela.querySelector(".corpo-janela"));
+ marcarGrade();trazerParaFrente(id);
+ return janela;
+}
+function minimizar(id){
+ const reg=janelas.get(id);if(!reg)return;
+ reg.janela.style.display="none";trazerParaFrente(id);
+}
+/* Arrastar segurando no título da janela (dedo ou mouse) */
+function arrastar(id,alca){
+ alca.addEventListener("pointerdown",(inicio)=>{
+  if(inicio.target.closest(".botao-janela"))return;
+  const reg=janelas.get(id);
+  const dx=inicio.clientX-reg.x,dy=inicio.clientY-reg.y;
+  function mover(e){
+   reg.x=Math.max(-innerWidth/2+60,Math.min(innerWidth/2-60,e.clientX-dx));
+   reg.y=Math.max(-innerHeight*.07,Math.min(innerHeight-140,e.clientY-dy));
+   reg.janela.style.transform=`translate(calc(-50% + ${reg.x}px),${reg.y}px)`;
+  }
+  function soltar(){
+   removeEventListener("pointermove",mover);
+   removeEventListener("pointerup",soltar);
+  }
+  addEventListener("pointermove",mover);addEventListener("pointerup",soltar);
+ });
+}
+function redesenhar(id){ // atualiza o conteúdo de uma janela aberta
+ const reg=janelas.get(id);
+ if(reg)desenharApp(id,reg.janela.querySelector(".corpo-janela"));
+}
+</script>
+<script>
+/* ===== Conteúdo de cada aplicativo ===== */
+function desenharApp(id,corpo){
+ const funcoes={notas:()=>editor(corpo,"note","nota","Texto da nota"),
+  documentos:()=>editor(corpo,"doc","documento","Texto do documento"),
+  word:()=>editor(corpo,"doc","documento","Texto do documento"),
+  agenda:()=>agenda(corpo),excel:()=>planilha(corpo),slides:()=>slides(corpo),
+  calculadora:()=>calculadora(corpo),navegador:()=>navegador(corpo,false),
+  videos:()=>navegador(corpo,true),google:()=>pastaGoogle(corpo),
+  paint:()=>paint(corpo),musica:()=>musica(corpo),terminal:()=>terminal(corpo),
+  galeria:()=>galeria(corpo),monitor:()=>monitor(corpo),nexusai:()=>nexusAI(corpo)};
+ if(funcoes[id])return funcoes[id]();
+ return diversos(id,corpo); // Meu PC, Arquivos, Downloads, Ajustes, Lixeira
+}
+
+/* Notas / Documentos / Word: escrever, guardar, baixar */
+function editor(corpo,tipo,substantivo,rotuloCorpo){
+ const lista=itens.filter((i)=>i.kind===tipo&&!i.deleted);
+ corpo.innerHTML=`<div class="coluna">
+  <div><label class="rotulo">Título</label>
+   <input class="campo titulo" placeholder="Título da ${substantivo}…"></div>
+  <div><label class="rotulo">${rotuloCorpo}</label>
+   <textarea class="campo texto" placeholder="Escreva aqui…"></textarea></div>
+  <div class="linha"><button class="acao nexus-btn salvar">Salvar ${substantivo}</button>
+   <button class="fantasma nexus-ghost nova">Nova</button></div>
+  <div class="lista coluna"></div></div>`;
+ const titulo=corpo.querySelector(".titulo"),texto=corpo.querySelector(".texto");
+ let editando=null;
+ corpo.querySelector(".salvar").onclick=()=>{
+  if(!titulo.value.trim()&&!texto.value.trim()){
+   avisar("Nada para salvar","Escreva um título ou um texto primeiro.","alert");return;}
+  salvarItem(tipo,titulo.value.trim()||"Sem título",texto.value,null,editando);
+  avisar("Guardado",`${substantivo[0].toUpperCase()+substantivo.slice(1)} salva neste aparelho.`,"ok");
+  editor(corpo,tipo,substantivo,rotuloCorpo);
+ };
+ corpo.querySelector(".nova").onclick=()=>{
+  editando=null;titulo.value="";texto.value="";titulo.focus();};
+ const caixa=corpo.querySelector(".lista");
+ if(!lista.length)caixa.innerHTML=vazio(`Nenhuma ${substantivo} ainda. Escreva acima e toque em Salvar.`);
+ for(const item of lista){
+  const linha=document.createElement("div");linha.className="cartao";
+  linha.innerHTML=`<span class="cresce"><b>${esc(item.title)}</b>
+    <small>${new Date(item.updatedAt).toLocaleDateString("pt-BR")}</small></span>
+   <button class="fantasma nexus-ghost abrir">Abrir</button>
+   <button class="fantasma nexus-ghost baixar">Baixar</button>
+   <button class="fantasma nexus-ghost apagar" aria-label="Mover para a Lixeira">${icone("trash")}</button>`;
+  linha.querySelector(".apagar").style.cssText="color:#fda4af;padding:8px";
+  linha.querySelector(".apagar svg").style.cssText="width:18px;height:18px;display:block";
+  linha.querySelector(".abrir").onclick=()=>{
+   editando=item.id;titulo.value=item.title;texto.value=item.body;
+   corpo.scrollTop=0;};
+  linha.querySelector(".baixar").onclick=()=>
+   baixarTexto(item.title.replace(/[^\wÀ-ÿ -]/g,"")+".txt",item.title+"\n\n"+item.body);
+  linha.querySelector(".apagar").onclick=()=>{
+   item.deleted=true;guardar();editor(corpo,tipo,substantivo,rotuloCorpo);};
+  caixa.appendChild(linha);
+ }
+}
+
+/* Agenda: compromissos com data e hora, aviso quando vencer */
+function agenda(corpo){
+ const lista=itens.filter((i)=>i.kind==="task"&&!i.deleted)
+  .sort((a,b)=>(a.dueAt||"9999").localeCompare(b.dueAt||"9999"));
+ corpo.innerHTML=`<div class="coluna">
+  <div><label class="rotulo">Compromisso</label>
+   <input class="campo titulo" placeholder="Ex.: estudar o curso"></div>
+  <div><label class="rotulo">Quando</label>
+   <input class="campo quando" type="datetime-local"></div>
+  <button class="acao nexus-btn adicionar">Adicionar à agenda</button>
+  <div class="lista coluna"></div></div>`;
+ corpo.querySelector(".adicionar").onclick=()=>{
+  const titulo=corpo.querySelector(".titulo").value.trim();
+  if(!titulo){avisar("Falta o compromisso","Escreva o que você quer lembrar.","alert");return;}
+  salvarItem("task",titulo,"",corpo.querySelector(".quando").value||null);
+  avisar("Agenda","Compromisso adicionado.","ok");agenda(corpo);
+ };
+ const caixa=corpo.querySelector(".lista");
+ if(!lista.length)caixa.innerHTML=vazio("Nenhum compromisso ainda.");
+ for(const item of lista){
+  const quando=item.dueAt?new Date(item.dueAt).toLocaleString("pt-BR",
+   {day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"}):"sem hora marcada";
+  const linha=document.createElement("div");linha.className="cartao";
+  linha.innerHTML=`<input type="checkbox" ${item.done?"checked":""}
+     style="width:20px;height:20px;accent-color:#22d3ee" aria-label="Marcar como feito">
+   <span class="cresce"><b style="${item.done?"text-decoration:line-through;opacity:.6":""}">${esc(item.title)}</b>
+   <small>${quando}</small></span>
+   <button class="fantasma nexus-ghost apagar" aria-label="Mover para a Lixeira">${icone("trash")}</button>`;
+  linha.querySelector(".apagar").style.cssText="color:#fda4af;padding:8px";
+  linha.querySelector(".apagar svg").style.cssText="width:18px;height:18px;display:block";
+  linha.querySelector("input").onchange=(e)=>{
+   item.done=e.target.checked;guardar();agenda(corpo);};
+  linha.querySelector(".apagar").onclick=()=>{
+   item.deleted=true;guardar();agenda(corpo);};
+  caixa.appendChild(linha);
+ }
+}
+</script>
+<script>
+/* Excel: planilha simples que soma a coluna de números */
+function planilha(corpo){
+ const salva=itens.find((i)=>i.kind==="sheet"&&!i.deleted);
+ let celulas=salva?JSON.parse(salva.body||"[]"):[];
+ const LINHAS=8,COLUNAS=4;
+ while(celulas.length<LINHAS)celulas.push(Array(COLUNAS).fill(""));
+ corpo.innerHTML=`<div class="coluna">
+  <p class="apagado" style="margin:0">Escreva nas células. Números na mesma coluna são somados embaixo.</p>
+  <div style="overflow-x:auto"><table class="planilha"></table></div>
+  <div class="linha"><button class="acao nexus-btn salvar">Salvar planilha</button>
+   <button class="fantasma nexus-ghost baixar">Baixar (.csv)</button></div>
+  <p class="somar" style="margin:0;font-weight:700;color:#ecfeff"></p></div>`;
+ const tabela=corpo.querySelector("table");
+ const somar=()=>{
+  const somas=Array(COLUNAS).fill(0);
+  celulas.forEach((linha)=>linha.forEach((v,c)=>{
+   const n=Number(String(v).replace(",","."));if(!isNaN(n)&&v!=="")somas[c]+=n;}));
+  corpo.querySelector(".somar").textContent=
+   "Soma das colunas: "+somas.map((s)=>s.toLocaleString("pt-BR")).join(" · ");
+ };
+ celulas.forEach((linha,l)=>{
+  const tr=document.createElement("tr");
+  linha.forEach((valor,c)=>{
+   const td=document.createElement("td");
+   const input=document.createElement("input");
+   input.value=valor;input.setAttribute("aria-label",`Célula ${l+1},${c+1}`);
+   input.oninput=()=>{celulas[l][c]=input.value;somar();};
+   td.appendChild(input);tr.appendChild(td);
+  });
+  tabela.appendChild(tr);
+ });
+ somar();
+ corpo.querySelector(".salvar").onclick=()=>{
+  salvarItem("sheet","Minha planilha",JSON.stringify(celulas),null,salva?.id||null);
+  avisar("Excel","Planilha salva neste aparelho.","ok");};
+ corpo.querySelector(".baixar").onclick=()=>
+  baixarTexto("planilha.csv",celulas.map((l)=>l.join(";")).join("\n"));
+}
+
+/* Slides: monte a apresentação e passe os slides */
+function slides(corpo){
+ const salvo=itens.find((i)=>i.kind==="slides"&&!i.deleted);
+ let lista=salvo?JSON.parse(salvo.body||"[]"):[];
+ if(!lista.length)lista=[{titulo:"Meu título",texto:"Escreva o texto do slide…"}];
+ let atual=0;
+ corpo.innerHTML=`<div class="coluna">
+  <div class="slide-palco"><h3 class="font-display"></h3><p></p></div>
+  <div class="linha" style="justify-content:space-between">
+   <button class="fantasma nexus-ghost anterior">◀ Anterior</button>
+   <span class="posicao apagado"></span>
+   <button class="fantasma nexus-ghost proximo">Próximo ▶</button></div>
+  <input class="campo titulo" placeholder="Título do slide">
+  <textarea class="campo texto" style="min-height:80px" placeholder="Texto do slide"></textarea>
+  <div class="linha"><button class="acao nexus-btn salvar">Salvar apresentação</button>
+   <button class="fantasma nexus-ghost novo">+ Novo slide</button>
+   <button class="fantasma nexus-ghost excluir">Excluir slide</button></div></div>`;
+ const titulo=corpo.querySelector(".titulo"),texto=corpo.querySelector(".texto");
+ function mostrar(){
+  corpo.querySelector(".slide-palco h3").textContent=lista[atual].titulo;
+  corpo.querySelector(".slide-palco p").textContent=lista[atual].texto;
+  corpo.querySelector(".posicao").textContent=`Slide ${atual+1} de ${lista.length}`;
+  titulo.value=lista[atual].titulo;texto.value=lista[atual].texto;
+ }
+ titulo.oninput=()=>{lista[atual].titulo=titulo.value;mostrarPalco();};
+ texto.oninput=()=>{lista[atual].texto=texto.value;mostrarPalco();};
+ function mostrarPalco(){
+  corpo.querySelector(".slide-palco h3").textContent=lista[atual].titulo;
+  corpo.querySelector(".slide-palco p").textContent=lista[atual].texto;
+ }
+ corpo.querySelector(".anterior").onclick=()=>{
+  atual=(atual-1+lista.length)%lista.length;mostrar();};
+ corpo.querySelector(".proximo").onclick=()=>{
+  atual=(atual+1)%lista.length;mostrar();};
+ corpo.querySelector(".novo").onclick=()=>{
+  lista.push({titulo:"Novo slide",texto:""});atual=lista.length-1;mostrar();};
+ corpo.querySelector(".excluir").onclick=()=>{
+  if(lista.length>1)lista.splice(atual,1);atual=0;mostrar();};
+ corpo.querySelector(".salvar").onclick=()=>{
+  salvarItem("slides","Minha apresentação",JSON.stringify(lista),null,salvo?.id||null);
+  avisar("Slides","Apresentação salva neste aparelho.","ok");};
+ mostrar();
+}
+
+/* Calculadora de verdade */
+function contaSegura(expr){
+ if(!/^[\d\s+\-*/().,]+$/.test(expr))return null;
+ try{const r=Function("return ("+expr.replaceAll(",",".")+")")();
+  return isFinite(r)?Math.round(r*1e10)/1e10:null;}catch(e){return null;}
+}
+function calculadora(corpo){
+ corpo.innerHTML=`<div class="coluna"><div id="visor-calc">0</div>
+  <div class="teclas"></div></div>`;
+ const visor=corpo.querySelector("#visor-calc"),teclas=corpo.querySelector(".teclas");
+ let conta="";
+ for(const tecla of ["7","8","9","÷","4","5","6","×","1","2","3","−","0","C","=","+"]){
+  const b=document.createElement("button");
+  b.textContent=tecla;
+  b.className=tecla==="="?"nexus-btn":"nexus-ghost";
+  b.onclick=()=>{
+   if(tecla==="C")conta="";
+   else if(tecla==="="){
+    const r=contaSegura(conta.replaceAll("÷","/").replaceAll("×","*").replaceAll("−","-"));
+    if(r===null){avisar("Calculadora","Conta inválida. Tente de novo.","alert");conta="";}
+    else conta=String(r).replace(".",",");
+   }else conta+=tecla;
+   visor.textContent=conta||"0";
+  };
+  teclas.appendChild(b);
+ }
+}
+</script>
+<script>
+/* Navegador e Vídeos: pesquisar e abrir em aba nova */
+function navegador(corpo,youtube){
+ corpo.innerHTML=`<div class="coluna">
+  <p style="margin:0;color:#ecfeff">${youtube
+   ?"Pesquise um vídeo e ele abre no YouTube, em aba nova."
+   :"Pesquise qualquer coisa e o resultado abre no Google, em aba nova."}</p>
+  <input class="campo busca" placeholder="${youtube?"Ex.: louvor, aula de celular…":"Ex.: previsão do tempo, notícias…"}">
+  <button class="acao nexus-btn ir">${youtube?"Buscar no YouTube":"Pesquisar no Google"}</button>
+  <div class="linha">${(youtube
+    ?[["YouTube","https://www.youtube.com/"],["Música","https://www.youtube.com/results?search_query=musica"]]
+    :[["Google","https://www.google.com/"],["Notícias","https://news.google.com/"],["Maps","https://maps.google.com/"]])
+   .map(([n,u])=>`<button class="fantasma nexus-ghost atalho" data-url="${u}">${n}</button>`).join("")}
+  </div></div>`;
+ const busca=corpo.querySelector(".busca");
+ const ir=()=>{
+  const q=busca.value.trim();if(!q)return;
+  window.open(youtube
+   ?"https://www.youtube.com/results?search_query="+encodeURIComponent(q)
+   :"https://www.google.com/search?q="+encodeURIComponent(q),"_blank","noopener");
+ };
+ corpo.querySelector(".ir").onclick=ir;
+ busca.onkeydown=(e)=>{if(e.key==="Enter")ir();};
+ corpo.querySelectorAll(".atalho").forEach((b)=>
+  b.onclick=()=>window.open(b.dataset.url,"_blank","noopener"));
+}
+
+/* Pasta Google: pesquisa + todos os serviços oficiais.
+   O NEXUS não pede nem guarda senha: o login é no site do Google. */
+function pastaGoogle(corpo){
+ corpo.innerHTML=`<div class="coluna">
+  <div class="linha"><input class="campo busca" style="flex:1;min-width:180px"
+    placeholder="Pesquisar no Google…">
+   <button class="acao nexus-btn ir">Pesquisar</button></div>
+  <p class="apagado" style="margin:0">Toque num serviço para abrir o site oficial em aba nova:</p>
+  <div class="lista coluna"></div></div>`;
+ const busca=corpo.querySelector(".busca");
+ const ir=()=>{const q=busca.value.trim();if(q)
+  window.open("https://www.google.com/search?q="+encodeURIComponent(q),"_blank","noopener");};
+ corpo.querySelector(".ir").onclick=ir;
+ busca.onkeydown=(e)=>{if(e.key==="Enter")ir();};
+ const lista=corpo.querySelector(".lista");
+ for(const s of GOOGLE){
+  const b=document.createElement("button");
+  b.className="cartao";b.style.textAlign="left";b.style.width="100%";
+  b.innerHTML=`<span class="nexus-icon mini-icone" style="background:${s[4]}">${icone(s[3])}</span>
+   <span class="cresce"><b>${s[0]}</b><small>${s[1]}</small></span>`;
+  b.onclick=()=>window.open(s[2],"_blank","noopener");
+  lista.appendChild(b);
+ }
+}
+
+/* Paint: desenhar com o dedo, cores e baixar o desenho */
+function paint(corpo){
+ corpo.innerHTML=`<div class="coluna">
+  <canvas id="desenho" width="900" height="600"></canvas>
+  <div class="linha cores"></div>
+  <div class="linha"><button class="acao nexus-btn baixar">Baixar desenho</button>
+   <button class="fantasma nexus-ghost limpar">Limpar</button>
+   <button class="fantasma nexus-ghost borracha">Borracha</button></div></div>`;
+ const canvas=corpo.querySelector("#desenho"),ctx=canvas.getContext("2d");
+ ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);
+ ctx.lineCap="round";ctx.lineJoin="round";ctx.lineWidth=7;
+ let cor="#1d4ed8",desenhando=false,ultimo=null;
+ const cores=corpo.querySelector(".cores");
+ for(const c of ["#111827","#dc2626","#f97316","#facc15","#16a34a","#1d4ed8","#9333ea","#ec4899"]){
+  const b=document.createElement("button");
+  b.className="cor";b.style.background=c;b.setAttribute("aria-label","Cor "+c);
+  b.onclick=()=>{cor=c;};cores.appendChild(b);
+ }
+ const ponto=(e)=>{const r=canvas.getBoundingClientRect();
+  return[(e.clientX-r.left)*canvas.width/r.width,
+         (e.clientY-r.top)*canvas.height/r.height];};
+ canvas.addEventListener("pointerdown",(e)=>{
+  desenhando=true;ultimo=ponto(e);canvas.setPointerCapture(e.pointerId);});
+ canvas.addEventListener("pointermove",(e)=>{
+  if(!desenhando)return;const p=ponto(e);
+  ctx.strokeStyle=cor;ctx.beginPath();
+  ctx.moveTo(ultimo[0],ultimo[1]);ctx.lineTo(p[0],p[1]);ctx.stroke();ultimo=p;});
+ canvas.addEventListener("pointerup",()=>{desenhando=false;});
+ corpo.querySelector(".borracha").onclick=()=>{cor="#ffffff";};
+ corpo.querySelector(".limpar").onclick=()=>{
+  ctx.fillStyle="#ffffff";ctx.fillRect(0,0,canvas.width,canvas.height);};
+ corpo.querySelector(".baixar").onclick=()=>{
+  const a=document.createElement("a");
+  a.href=canvas.toDataURL("image/png");a.download="desenho-nexus.png";a.click();
+  avisar("Paint","Desenho baixado para o celular.","ok");};
+}
+</script>
+<script>
+/* Música IA: toquinhos gerados na hora, por clima */
+const CLIMAS={
+ calma:{rotulo:"Calma espacial",notas:[261.6,329.6,392,523.3,392,329.6],tempo:620,onda:"sine"},
+ animada:{rotulo:"Animada",notas:[392,523.3,659.3,784,659.3,523.3,587.3,784],tempo:300,onda:"triangle"},
+ louvor:{rotulo:"Suave de louvor",notas:[329.6,392,440,523.3,440,392,329.6,293.7],tempo:520,onda:"sine"},
+};
+let audioCtx=null,musicaTimer=null;
+function musica(corpo){
+ corpo.innerHTML=`<div class="coluna">
+  <p style="margin:0;color:#ecfeff">Escolha um clima e o NEXUS toca uma melodia criada na hora.</p>
+  <div class="eq">${"<i></i>".repeat(9)}</div>
+  <div class="linha">${Object.entries(CLIMAS).map(([id,c])=>
+   `<button class="fantasma nexus-ghost clima" data-id="${id}">${c.rotulo}</button>`).join("")}
+   <button class="acao nexus-btn parar">Parar</button></div></div>`;
+ const eq=corpo.querySelector(".eq");
+ eq.querySelectorAll("i").forEach((barra,i)=>{
+  barra.style.animationDelay=(i*.09)+"s";barra.style.height=(40+((i*37)%60))+"%";});
+ function parar(){clearInterval(musicaTimer);musicaTimer=null;eq.classList.remove("tocando");}
+ corpo.querySelector(".parar").onclick=parar;
+ corpo.querySelectorAll(".clima").forEach((b)=>b.onclick=()=>{
+  parar();
+  const clima=CLIMAS[b.dataset.id];
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  let i=0;eq.classList.add("tocando");
+  const tocar=()=>{
+   const osc=audioCtx.createOscillator(),ganho=audioCtx.createGain();
+   osc.type=clima.onda;osc.frequency.value=clima.notas[i%clima.notas.length];i++;
+   ganho.gain.setValueAtTime(.16,audioCtx.currentTime);
+   ganho.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+clima.tempo/1000);
+   osc.connect(ganho).connect(audioCtx.destination);
+   osc.start();osc.stop(audioCtx.currentTime+clima.tempo/1000);
+  };
+  tocar();musicaTimer=setInterval(tocar,clima.tempo);
+  avisar("Música IA","Tocando: "+clima.rotulo,"ok");
+ });
+}
+
+/* Terminal: comandos de brincadeira, digite "ajuda" */
+function terminal(corpo){
+ corpo.innerHTML=`<div class="coluna">
+  <pre class="saida" style="white-space:pre-wrap;margin:0;border-radius:16px;
+   background:rgba(2,6,23,.75);padding:14px;color:#86efac;min-height:150px;
+   font-size:14px">NEXUS Terminal
+Digite "ajuda" e aperte Enter.</pre>
+  <input class="campo comando" placeholder="Digite um comando…"></div>`;
+ const saida=corpo.querySelector(".saida"),campo=corpo.querySelector(".comando");
+ campo.onkeydown=(e)=>{
+  if(e.key!=="Enter")return;
+  const comando=campo.value.trim().toLowerCase();campo.value="";
+  if(comando==="limpar"){saida.textContent="NEXUS Terminal";return;}
+  const respostas={
+   ajuda:"Comandos: ajuda, data, hora, ola, apps, limpar",
+   data:new Date().toLocaleDateString("pt-BR"),
+   hora:new Date().toLocaleTimeString("pt-BR"),
+   ola:`Olá, ${NOME}! 👋`,
+   apps:APPS.map((a)=>a[1]).join(", "),
+  };
+  saida.textContent+=`\n> ${comando}\n${respostas[comando]||"Não conheço esse comando. Digite ajuda."}`;
+  saida.scrollTop=saida.scrollHeight;
+ };
+}
+
+/* Galeria: suas fotos escolhidas do aparelho */
+function galeria(corpo){
+ corpo.innerHTML=`<div class="coluna">
+  <p style="margin:0;color:#ecfeff">Escolha fotos do aparelho para ver aqui dentro do NEXUS.</p>
+  <label class="acao nexus-btn" style="text-align:center;cursor:pointer">
+   Escolher fotos<input type="file" accept="image/*" multiple hidden></label>
+  <div class="galeria fotos"></div>
+  <p class="vazio aviso-vazio">Nenhuma foto escolhida ainda.</p></div>`;
+ const entrada=corpo.querySelector("input"),fotos=corpo.querySelector(".fotos");
+ entrada.onchange=()=>{
+  fotos.innerHTML="";
+  for(const arquivo of entrada.files){
+   const img=document.createElement("img");
+   img.src=URL.createObjectURL(arquivo);img.alt=arquivo.name;
+   fotos.appendChild(img);
+  }
+  corpo.querySelector(".aviso-vazio").style.display=entrada.files.length?"none":"block";
+ };
+}
+
+/* Monitor PC: bateria, tela, internet e suas coisas */
+function monitor(corpo){
+ const ativos=itens.filter((i)=>!i.deleted);
+ const linhas=[
+  ["Aplicativos abertos",String(janelas.size)],
+  ["Notas, tarefas e documentos",String(ativos.length)],
+  ["Rotinas ativas",String(rotinas.filter((r)=>r.enabled).length)],
+  ["Tela",`${innerWidth} × ${innerHeight}`],
+  ["Internet",navigator.onLine?"Conectado":"Sem internet"],
+  ["Bateria","conferindo…"],
+ ];
+ corpo.innerHTML=`<div class="coluna">
+  ${linhas.map(([k,v])=>`<div class="cartao"><span class="cresce">
+   <small>${k}</small></span><b data-k="${k}">${v}</b></div>`).join("")}
+  <button class="fantasma nexus-ghost atualizar">Atualizar</button></div>`;
+ corpo.querySelector(".atualizar").onclick=()=>monitor(corpo);
+ if(navigator.getBattery)navigator.getBattery().then((b)=>{
+  const el=corpo.querySelector('[data-k="Bateria"]');
+  if(el)el.textContent=Math.round(b.level*100)+"%"+(b.charging?" (carregando)":"");
+ }).catch(()=>{});
+}
+</script>
+<script>
+/* Meu PC, Arquivos, Downloads, Ajustes e Lixeira */
+function diversos(id,corpo){
+ const ativos=itens.filter((i)=>!i.deleted);
+ const apagados=itens.filter((i)=>i.deleted);
+ if(id==="meupc"){
+  const contagens=["note","task","doc","sheet","slides"].map((k)=>
+   [ROTULO[k]+"s",ativos.filter((i)=>i.kind===k).length]);
+  corpo.innerHTML=`<div class="coluna">
+   <p style="margin:0;color:#ecfeff">Este é o seu computador dentro do NEXUS. Tudo que você
+   cria aqui fica guardado neste aparelho e volta quando abrir de novo.</p>
+   ${contagens.map(([k,v])=>`<div class="cartao"><span class="cresce">
+     <small>${k}</small></span><b>${v}</b></div>`).join("")}
+   <div class="cartao"><span class="cresce"><small>Rotinas do piloto automático</small></span>
+    <b>${rotinas.filter((r)=>r.enabled).length} ligadas</b></div>
+   <div class="linha">
+    <button class="fantasma nexus-ghost" data-app="arquivos">Abrir Arquivos</button>
+    <button class="fantasma nexus-ghost" data-app="monitor">Abrir Monitor PC</button>
+    <button class="fantasma nexus-ghost" data-app="ajustes">Abrir Ajustes</button>
+   </div></div>`;
+  corpo.querySelectorAll("[data-app]").forEach((b)=>
+   b.onclick=()=>abrirApp(b.dataset.app));
+  return;
+ }
+ if(id==="arquivos"){
+  corpo.innerHTML=`<div class="coluna lista"></div>`;
+  const lista=corpo.querySelector(".lista");
+  if(!ativos.length)lista.innerHTML=
+   vazio("Nenhum arquivo ainda. Crie uma nota, documento ou planilha e ela aparece aqui.");
+  for(const item of ativos){
+   const linha=document.createElement("div");linha.className="cartao";
+   linha.innerHTML=`<span class="cresce"><b>${esc(item.title)}</b>
+     <small>${ROTULO[item.kind]} · ${new Date(item.updatedAt).toLocaleDateString("pt-BR")}</small></span>
+    <button class="fantasma nexus-ghost abrir">Abrir</button>
+    <button class="fantasma nexus-ghost apagar" aria-label="Mover ${esc(item.title)} para a Lixeira">${icone("trash")}</button>`;
+   linha.querySelector(".apagar").style.cssText="color:#fda4af;padding:8px";
+   linha.querySelector(".apagar svg").style.cssText="width:18px;height:18px;display:block";
+   linha.querySelector(".abrir").onclick=()=>abrirApp(APP_DO_TIPO[item.kind]);
+   linha.querySelector(".apagar").onclick=()=>{
+    item.deleted=true;guardar();diversos(id,corpo);};
+   lista.appendChild(linha);
+  }
+  return;
+ }
+ if(id==="lixeira"){
+  corpo.innerHTML=`<div class="coluna lista"></div>`;
+  const lista=corpo.querySelector(".lista");
+  if(!apagados.length)lista.innerHTML=vazio("A Lixeira está vazia.");
+  for(const item of apagados){
+   const linha=document.createElement("div");linha.className="cartao";
+   linha.innerHTML=`<span class="cresce"><b>${esc(item.title)}</b>
+     <small>${ROTULO[item.kind]}</small></span>
+    <button class="fantasma nexus-ghost restaurar">Restaurar</button>
+    <button class="fantasma apagar-de-vez"
+     style="border:1px solid rgba(253,164,175,.4);background:rgba(244,63,94,.1);color:#fecdd3">
+     Apagar de vez</button>`;
+   linha.querySelector(".restaurar").onclick=()=>{
+    item.deleted=false;guardar();diversos(id,corpo);};
+   linha.querySelector(".apagar-de-vez").onclick=()=>{
+    itens=itens.filter((i)=>i.id!==item.id);guardar();diversos(id,corpo);};
+   lista.appendChild(linha);
+  }
+  return;
+ }
+ if(id==="downloads"){
+  corpo.innerHTML=`<div class="coluna">
+   <p style="margin:0;color:#ecfeff">Baixe uma cópia das suas coisas do NEXUS como arquivo de texto no celular.</p>
+   <button class="acao nexus-btn" data-tipo="">Baixar tudo</button>
+   <button class="fantasma nexus-ghost" data-tipo="note">Baixar só as notas</button>
+   <button class="fantasma nexus-ghost" data-tipo="task">Baixar só as tarefas</button>
+   <button class="fantasma nexus-ghost" data-tipo="doc">Baixar só os documentos</button></div>`;
+  corpo.querySelectorAll("[data-tipo]").forEach((b)=>b.onclick=()=>{
+   const tipo=b.dataset.tipo;
+   const linhas=ativos.filter((i)=>!tipo||i.kind===tipo);
+   if(!linhas.length){avisar("Downloads","Nada para baixar ainda.","alert");return;}
+   baixarTexto(tipo?`nexus-${tipo}.txt`:"nexus-tudo.txt",
+    linhas.map((i)=>`${ROTULO[i.kind]}: ${i.title}\n${i.body}\n`).join("\n---\n\n"));
+   avisar("Downloads","Arquivo baixado para o celular.","ok");
+  });
+  return;
+ }
+ /* Ajustes: tema, velocidade dos planetas, nomes e voz */
+ const TEMAS=[["azul","Azul espacial","linear-gradient(140deg,#67e8f9,#0891b2)"],
+  ["roxo","Roxo","linear-gradient(140deg,#d8b4fe,#7e22ce)"],
+  ["dourado","Dourado","linear-gradient(140deg,#fde68a,#b45309)"],
+  ["verde","Verde","linear-gradient(140deg,#86efac,#15803d)"]];
+ corpo.innerHTML=`<div class="coluna">
+  <div><p class="rotulo" style="margin:0 0 8px">Tema de cor do NEXUS</p>
+   <div class="tema-caixa">${TEMAS.map(([tid,rotulo,fundo])=>
+    `<button class="tema ${ajustes.tema===tid?"usando":""}" data-tema="${tid}"
+      aria-pressed="${ajustes.tema===tid}"><i class="nexus-icon" style="background:${fundo}"></i>
+      ${rotulo}${ajustes.tema===tid?"<span>usando</span>":""}</button>`).join("")}</div>
+   <p class="apagado">A cor muda nos botões, janelas e avisos, e fica salva para a próxima vez.</p></div>
+  <div><label class="rotulo" for="velocidade">Velocidade dos planetas</label>
+   <input id="velocidade" type="range" min="0" max="3" step="0.25"
+     value="${ajustes.velocidade}" style="width:100%;accent-color:#22d3ee">
+   <p class="apagado vel-texto"></p></div>
+  <label style="display:flex;gap:8px;align-items:center;color:#ecfeff">
+   <input type="checkbox" class="nomes" ${ajustes.nomes?"checked":""}
+     style="width:20px;height:20px;accent-color:#22d3ee">
+   Mostrar o nome dos planetas no papel de parede</label>
+  <label style="display:flex;gap:8px;align-items:center;color:#ecfeff">
+   <input type="checkbox" class="voz" ${ajustes.voz?"checked":""}
+     style="width:20px;height:20px;accent-color:#22d3ee">
+   Assistente responde falando em voz alta</label>
+  <div style="border-radius:12px;background:rgba(255,255,255,.05);padding:12px">
+   <p style="margin:0;font-weight:600;color:#fff">O que o NEXUS é — e o que não é</p>
+   <p style="margin:4px 0 0;font-size:14px;color:#cffafe">É uma área de trabalho dentro
+   desta página, com notas, tarefas, planilhas, desenhos, pesquisas e rotinas que rodam
+   enquanto ela estiver aberta. Não é um sistema operacional de verdade e não controla
+   os outros aplicativos do celular.</p></div></div>`;
+ corpo.querySelectorAll("[data-tema]").forEach((b)=>b.onclick=()=>{
+  ajustes.tema=b.dataset.tema;
+  document.documentElement.dataset.nexusTheme=ajustes.tema;
+  localStorage.setItem("nexus-tema",ajustes.tema);
+  avisar("Ajustes","Tema aplicado.","ok");diversos(id,corpo);});
+ const vel=corpo.querySelector("#velocidade"),velTexto=corpo.querySelector(".vel-texto");
+ const mostrarVel=()=>{velTexto.textContent=ajustes.velocidade===0
+  ?"Planetas parados.":`Girando a ${ajustes.velocidade}× a velocidade normal.`;};
+ vel.oninput=()=>{ajustes.velocidade=Number(vel.value);
+  localStorage.setItem("nexus-vel",vel.value);mostrarVel();};
+ mostrarVel();
+ corpo.querySelector(".nomes").onchange=(e)=>{
+  ajustes.nomes=e.target.checked;
+  localStorage.setItem("nexus-nomes",ajustes.nomes?"1":"0");};
+ corpo.querySelector(".voz").onchange=(e)=>{
+  ajustes.voz=e.target.checked;
+  localStorage.setItem("nexus-voz",ajustes.voz?"1":"0");};
+}
+</script>
+<script>
+/* ===== NEXUS AI: assistente, piloto automático 24h e histórico ===== */
+function nexusAI(corpo,aba="chat"){
+ corpo.innerHTML=`<div class="coluna">
+  <div class="abas">
+   ${[["chat","Assistente"],["piloto","Piloto 24h"],["historico","Histórico"]]
+    .map(([id,rotulo])=>`<button class="aba ${aba===id?"nexus-btn":"nexus-ghost"}"
+      data-aba="${id}">${rotulo}</button>`).join("")}
+  </div><div class="conteudo-aba coluna"></div></div>`;
+ corpo.querySelectorAll("[data-aba]").forEach((b)=>
+  b.onclick=()=>nexusAI(corpo,b.dataset.aba));
+ const caixa=corpo.querySelector(".conteudo-aba");
+ if(aba==="chat"){
+  caixa.innerHTML=`
+   <div class="conversa"><div class="balao ia">Olá, ${NOME}! Peça algo pequeno:
+    “criar nota…”, “abrir Google”, “quanto é 2+2?”, “que horas são?”.</div></div>
+   <div class="linha"><input class="campo pedido" style="flex:1;min-width:170px"
+     placeholder="Escreva seu pedido…">
+    <button class="acao nexus-btn enviar">Enviar</button></div>
+   <button class="fantasma nexus-ghost falar-pedido">🎤 Falar o pedido</button>`;
+  const conversa=caixa.querySelector(".conversa"),pedido=caixa.querySelector(".pedido");
+  const enviar=()=>{
+   const texto=pedido.value.trim();if(!texto)return;pedido.value="";
+   conversa.insertAdjacentHTML("beforeend",
+    `<div class="balao eu">${esc(texto)}</div>`);
+   const resposta=executarPedido(texto);
+   conversa.insertAdjacentHTML("beforeend",
+    `<div class="balao ia">${esc(resposta)}</div>`);
+   conversa.scrollTop=conversa.scrollHeight;
+  };
+  caixa.querySelector(".enviar").onclick=enviar;
+  pedido.onkeydown=(e)=>{if(e.key==="Enter")enviar();};
+  caixa.querySelector(".falar-pedido").onclick=()=>iniciarVoz();
+ }
+ if(aba==="piloto"){
+  caixa.innerHTML=`
+   <p style="margin:0;color:#ecfeff">Crie rotinas e o piloto automático executa sozinho,
+   de tempos em tempos, enquanto o NEXUS estiver aberto. Se fechar a página, as rotinas
+   pausam e voltam quando abrir de novo.</p>
+   <div><label class="rotulo">Nome da rotina</label>
+    <input class="campo r-nome" placeholder="Ex.: lembrar de beber água"></div>
+   <div><label class="rotulo">O que fazer</label>
+    <select class="campo r-tipo">
+     <option value="lembrete">Mostrar um lembrete</option>
+     <option value="nota">Criar uma nota</option>
+     <option value="tarefa">Criar uma tarefa</option>
+    </select></div>
+   <div><label class="rotulo">Texto</label>
+    <input class="campo r-texto" placeholder="Ex.: beber um copo de água"></div>
+   <div><label class="rotulo">De quantos em quantos minutos</label>
+    <input class="campo r-minutos" type="number" min="1" value="60"></div>
+   <button class="acao nexus-btn criar">Criar e ligar rotina</button>
+   <div class="lista coluna"></div>`;
+  caixa.querySelector(".criar").onclick=()=>{
+   const nome=caixa.querySelector(".r-nome").value.trim();
+   const texto=caixa.querySelector(".r-texto").value.trim();
+   const minutos=Math.max(1,Number(caixa.querySelector(".r-minutos").value)||60);
+   if(!nome){avisar("Piloto 24h","Dê um nome para a rotina.","alert");return;}
+   rotinas.unshift({id:Date.now(),name:nome,
+    actionType:caixa.querySelector(".r-tipo").value,
+    payload:texto||nome,intervalMinutes:minutos,enabled:true,
+    lastRun:Date.now()});
+   guardar();avisar("Piloto 24h","Rotina criada e ligada no piloto automático.","ok");
+   nexusAI(corpo,"piloto");
+  };
+  const lista=caixa.querySelector(".lista");
+  if(!rotinas.length)lista.innerHTML=
+   vazio("Nenhuma rotina ainda. Crie a primeira acima — por exemplo, um lembrete de hora em hora.");
+  for(const rotina of rotinas){
+   const linha=document.createElement("div");linha.className="cartao";
+   linha.innerHTML=`<input type="checkbox" ${rotina.enabled?"checked":""}
+      style="width:20px;height:20px;accent-color:#22d3ee" aria-label="Ligar rotina ${esc(rotina.name)}">
+    <span class="cresce"><b>${esc(rotina.name)}</b>
+    <small>a cada ${rotina.intervalMinutes} min · ${esc(rotina.payload)}</small></span>
+    <button class="fantasma nexus-ghost apagar">Apagar rotina</button>`;
+   linha.querySelector("input").onchange=(e)=>{
+    rotina.enabled=e.target.checked;rotina.lastRun=Date.now();guardar();};
+   linha.querySelector(".apagar").onclick=()=>{
+    rotinas=rotinas.filter((r)=>r.id!==rotina.id);guardar();
+    nexusAI(corpo,"piloto");};
+   lista.appendChild(linha);
+  }
+ }
+ if(aba==="historico"){
+  if(!historico.length)caixa.innerHTML=
+   vazio("Nada por aqui ainda. Quando uma rotina rodar, fica registrado nesta lista.");
+  for(const registro of historico){
+   const linha=document.createElement("div");linha.className="cartao";
+   linha.innerHTML=`<span class="cresce"><b>${esc(registro.texto)}</b>
+    <small>${new Date(registro.quando).toLocaleString("pt-BR")}</small></span>`;
+   caixa.appendChild(linha);
+  }
+ }
+}
+</script>
+<script>
+/* ===== Pedidos do assistente (falados ou digitados) =====
+   Neste arquivo único as respostas são do próprio NEXUS,
+   sem internet: abrir aplicativos, criar nota, fazer conta. */
+function executarPedido(original){
+ const pedido=norm(original);
+ if(pedido.startsWith("criar nota")||pedido.startsWith("anotar")){
+  const texto=original.replace(/criar nota|anotar/i,"").trim()||"Nova nota";
+  salvarItem("note",texto.slice(0,60),texto);
+  return "Nota criada e guardada em Notas: “"+texto+"”.";
+ }
+ if(pedido.startsWith("abrir")){
+  const alvo=pedido.replace("abrir","").trim();
+  const servico=GOOGLE.find((s)=>norm(s[0])===alvo||norm(s[0]).replace("google ","")===alvo);
+  if(servico){window.open(servico[2],"_blank","noopener");
+   return "Abrindo "+servico[0]+" em aba nova.";}
+  const app=APPS.find((a)=>norm(a[1])===alvo);
+  if(app){abrirApp(app[0]);return "Abrindo "+app[1]+".";}
+ }
+ const conta=pedido.match(/quanto e\s*([\d\s+\-*/x×÷.,()]+)/);
+ if(conta){
+  const r=contaSegura(conta[1].replaceAll("x","*").replaceAll("×","*").replaceAll("÷","/"));
+  return r===null?"Não consegui fazer essa conta."
+   :"O resultado é "+r.toLocaleString("pt-BR")+".";
+ }
+ if(pedido.includes("que horas"))
+  return "Agora são "+$("#hora-barra").textContent+".";
+ if(pedido.includes("piloto")||pedido.includes("rotina")){
+  abrirApp("nexusai");
+  return "Abri o NEXUS AI. Na aba Piloto 24h você cria rotinas que eu executo enquanto o NEXUS estiver aberto.";
+ }
+ if(pedido.includes("ola")||pedido.includes("bom dia")||pedido.includes("boa tarde")||pedido.includes("boa noite"))
+  return `${saudacaoAtual()}, ${NOME}! Como posso ajudar?`;
+ return "Entendi: “"+original+"”. Tente: abrir Google, criar nota…, quanto é 2+2? ou que horas são?";
+}
+
+/* ===== Voz IA: microfone da barra de tarefas ===== */
+function iniciarVoz(){
+ const Reconhecimento=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!Reconhecimento){
+  const pedido=prompt("Escreva seu pedido para a Voz IA:\n(ex.: abrir Google, criar nota…, quanto é 2+2?)");
+  if(pedido){const resposta=executarPedido(pedido);
+   avisar("Voz IA",resposta,"ok");falar(resposta);}
+  return;
+ }
+ const ouvinte=new Reconhecimento();
+ ouvinte.lang="pt-BR";ouvinte.interimResults=false;ouvinte.maxAlternatives=1;
+ const botao=$("#microfone");
+ botao.classList.add("ouvindo");$("#ouvindo").style.display="flex";
+ ouvinte.onresult=(e)=>{
+  const texto=e.results[0][0].transcript;
+  const resposta=executarPedido(texto);
+  avisar("Voz IA",resposta,"ok");falar(resposta);
+ };
+ ouvinte.onerror=()=>avisar("Voz IA",
+  "Não consegui ouvir. Confira a permissão do microfone e tente de novo.","alert");
+ ouvinte.onend=()=>{
+  botao.classList.remove("ouvindo");$("#ouvindo").style.display="none";};
+ ouvinte.start();
+}
+$("#microfone").onclick=iniciarVoz;
+
+/* ===== Piloto automático e tarefas vencendo =====
+   Confere a cada 20 segundos enquanto o NEXUS estiver aberto. */
+function rodarRotina(rotina){
+ let detalhe="";
+ if(rotina.actionType==="nota"){salvarItem("note",rotina.payload,rotina.payload);
+  detalhe="nota criada";}
+ else if(rotina.actionType==="tarefa"){salvarItem("task",rotina.payload,"");
+  detalhe="tarefa criada";}
+ else detalhe=rotina.payload;
+ historico.unshift({texto:`Rotina “${rotina.name}” executada — ${detalhe}`,
+  quando:Date.now()});
+ guardar();
+ avisar("Piloto automático",`Rotina “${rotina.name}” executada — ${detalhe}.`,"ok");
+ falar(`Rotina ${rotina.name}: ${detalhe}`);
+}
+const tarefasAvisadas=new Set();
+setInterval(()=>{
+ const agora=Date.now();
+ for(const rotina of rotinas){
+  if(rotina.enabled&&agora-rotina.lastRun>=rotina.intervalMinutes*60000){
+   rotina.lastRun=agora;rodarRotina(rotina);
+  }
+ }
+ for(const item of itens){
+  if(item.kind==="task"&&!item.done&&!item.deleted&&item.dueAt
+     &&new Date(item.dueAt).getTime()<=agora&&!tarefasAvisadas.has(item.id)){
+   tarefasAvisadas.add(item.id);
+   avisar("Agenda","Chegou a hora: "+item.title,"alert");
+   falar("Chegou a hora: "+item.title);
+  }
+ }
+},20000);
+
+/* ===== FIM DO CÓDIGO =====
+   Ideias para você treinar editando:
+   1) Troque as cores de um aplicativo na lista APPS.
+   2) Mude a velocidade de um planeta na lista PLANETAS.
+   3) Troque o nome da saudação na constante NOME.
+   Salve e abra de novo no navegador para ver o resultado. */
+</script>
+</body>
+</html>
